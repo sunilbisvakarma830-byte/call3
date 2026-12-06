@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>(S) Husband (A) Wife Conversation</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#1a0a2e;display:flex;justify-content:center}
+.phone{width:100%;max-width:420px;height:100vh;background:#e0f2ff;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.header{background:linear-gradient(90deg,#ff4d8d,#8a2be2);color:#fff;padding:12px;display:flex;align-items:center;gap:10px}
+.dp{width:48px;height:48px;border-radius:50%;background:#fff;color:#ff4d8d;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:22px;overflow:hidden;flex-shrink:0}
+.dp img{width:100%;height:100%;object-fit:cover}.dpBig{width:58px;height:58px;font-size:26px}
+.screen{padding:16px;display:none;flex-direction:column;gap:12px;background:#fff2f7;min-height:100vh}.screen.active{display:flex}
+.screen input,.screen select{padding:12px;border-radius:10px;border:1px solid #ddd}
+.screen button{padding:13px;border:none;border-radius:10px;background:linear-gradient(90deg,#ff4d8d,#8a2be2);color:#fff;font-size:16px;font-weight:bold}
+.preview{width:110px;height:110px;border-radius:50%;background:#ddd;margin:0 auto;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:30px}.preview img{width:100%;height:100%;object-fit:cover}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.userRow{background:#fff;margin:10px;padding:10px;border-radius:14px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.userRow .info{flex:1}.userRow .info b{font-size:16px}.userRow .info p{font-size:12px;color:#666}
+#chat{flex:1;padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;background:linear-gradient(180deg,#0077b6,#00b4d8,#90e0ef)}
+.msg{max-width:78%;padding:9px 12px;border-radius:16px;font-size:15px}.me{background:#ff4d8d;color:#fff;align-self:flex-end}.other{background:#fff;align-self:flex-start}
+.msg img{width:100%;border-radius:10px}.msg audio{width:100%;display:block}.time{font-size:11px;opacity:.85;display:block;text-align:right;margin-top:4px;font-weight:bold}
+.dlBtn{display:inline-block;margin-top:6px;padding:7px 12px;background:#25D366;color:#fff;border-radius:20px;font-size:12px;font-weight:bold;text-decoration:none}
+.msg.me .dlBtn{background:#fff;color:#ff4d8d}
+.inputBar{background:#fff;padding:10px;display:flex;gap:6px;align-items:center}.inputBar input{flex:1;padding:11px;border-radius:25px;border:1px solid #ddd;outline:none}.inputBar button{width:42px;height:42px;border-radius:50%;border:none;color:#fff;background:#8a2be2;font-size:18px;flex-shrink:0}
+.bottom4{background:#fff;padding:10px;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;border-top:2px solid #ff4d8d;position:sticky;bottom:0;z-index:20}.bottom4 button{padding:10px 2px;border-radius:12px;border:1px solid #ff4d8d;background:#fff;color:#ff4d8d;font-size:12px;font-weight:bold}
+.popup{position:absolute;inset:0;background:rgba(0,0,0,.92);display:none;flex-direction:column;z-index:99;color:#fff}.popup.show{display:flex}.popup .top{padding:14px;font-size:22px;cursor:pointer}.popup img{width:100%;max-height:72vh;object-fit:contain}
+.callBox{position:absolute;inset:0;background:#111;display:none;flex-direction:column;z-index:100;color:#fff}.callBox.show{display:flex}
+.videoWrap{position:relative;width:100%;height:52vh;background:#000;flex-shrink:0}
+#remoteVideo{width:100%;height:100%;background:#000;display:block;object-fit:cover}
+#callVideo{position:absolute;right:10px;top:36px;width:110px;height:150px;border-radius:10px;border:2px solid #fff;background:#000;object-fit:cover;z-index:5}
+.videoLabel{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.7);color:#fff;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:bold;z-index:6}
+.myLabel{position:absolute;right:10px;top:192px;background:rgba(255,77,141,.9);color:#fff;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:bold;z-index:6}
+.videoWrap.swapped #remoteVideo{position:absolute;right:10px;top:36px;width:110px;height:150px;border-radius:10px;border:2px solid #fff;z-index:5}
+.videoWrap.swapped #callVideo{position:static;width:100%;height:100%;border:none;border-radius:0}
+.audioBox{display:none;flex-direction:column;align-items:center;justify-content:center;height:52vh;background:linear-gradient(180deg,#2b1055,#7597de);gap:12px;text-align:center;padding:20px}
+.audioBox.show{display:flex}
+.audioDp{width:140px;height:140px;border-radius:50%;background:#fff;color:#ff4d8d;display:flex;align-items:center;justify-content:center;font-size:70px;font-weight:bold;overflow:hidden;border:4px solid #fff}
+.audioDp img{width:100%;height:100%;object-fit:cover}
+.callTools{background:#222;padding:10px;display:flex;gap:8px;justify-content:center;border-top:3px solid #ff4d8d;flex-shrink:0}
+.callTools button{flex:1;padding:15px 4px;border-radius:14px;border:none;font-size:14px;font-weight:bold}
+.modal{position:absolute;left:10px;right:10px;bottom:90px;top:80px;overflow-y:auto;background:#fff;border-radius:16px;padding:14px;display:none;z-index:500}.modal.show{display:block}.modal button{width:100%;padding:11px;margin-top:8px;border-radius:10px;border:1px solid #ddd;background:#fff;text-align:left}.modal .close{float:right;cursor:pointer}
+.fab{position:absolute;right:16px;bottom:80px;width:56px;height:56px;border-radius:50%;background:#ff4d8d;color:#fff;font-size:28px;border:none;z-index:10}
+.callLogBox{background:#fff;margin:10px;padding:10px;border-radius:12px;font-size:13px}
+.incoming{position:absolute;top:60px;left:10px;right:10px;background:#fff;border-radius:16px;padding:16px;z-index:200;display:none;text-align:center;color:#000}.incoming.show{display:block}.incoming button{padding:12px 20px;border-radius:20px;border:none;font-weight:bold;margin:6px}.accept{background:#25D366;color:#fff}.decline{background:red;color:#fff}
+#homeScreen,#chatScreen{height:100vh;overflow-y:auto;padding-bottom:80px}
+#bgBar{position:absolute;bottom:0;left:0;right:0;z-index:100;background:#fff;padding:10px;display:none;gap:8px;border-top:3px solid #ff4d8d}
+#bgBar.show{display:flex}
+#bgBar button{flex:1;padding:13px 4px;border-radius:12px;border:2px solid #ff4d8d;background:#ff4d8d;color:#fff;font-weight:bold;font-size:13px}
+#bgBar button:last-child{background:#fff;color:#ff4d8d}
+#loginMsg{color:red;font-weight:bold;text-align:center;display:none}
+#debug{font-size:11px;color:yellow;text-align:center;padding:2px}
+</style>
+</head>
+<body>
+<div class="phone">
+<div id="loginScreen" class="screen active"><div style="font-size:50px;text-align:center">S ❤️ A</div><h2 style="text-align:center">(S) Husband (A) Wife Conversation</h2><b>Login Box</b><div class="row"><select id="country"><option>+91 India</option><option>+1 USA</option><option>+44 UK</option><option>+92 Pakistan</option></select><input id="phone" placeholder="Phone Number" maxlength="10"></div><div id="loginMsg">❌ Not Available Number</div><button onclick="sendOtp()">Generate OTP</button><div id="otpBox" style="display:none;flex-direction:column;gap:12px"><input id="otp" placeholder="OTP daalo" maxlength="4" inputmode="numeric"><button onclick="verifyOtp()">Confirm OTP</button></div><p style="font-size:12px;color:#666;text-align:center">Demo hai - OTP screen pe hi dikhega.</p></div>
+<div id="profileScreen" class="screen"><h2 style="text-align:center">Select Photo For DP</h2><div class="preview" id="setupPreview">📸</div><input type="file" id="dpInput" accept="image/*"><label>User Name</label><input id="userName" placeholder="Sunil / Anjali"><button onclick="goHome()">Save</button></div>
+<div id="homeScreen" style="display:none;flex-direction:column;flex:1"><div class="header"><div class="dp" id="myDpHome" onclick="openMyDp()">S</div><div><h3 id="myNameHome">Sunil ❤️</h3><p id="myLastSeen">Online • Last Seen Abhi</p></div><div style="margin-left:auto"><button onclick="openAddBox()" style="background:#fff;color:#8a2be2;border:none;padding:8px 12px;border-radius:20px;font-weight:bold">⊕ Add</button></div></div><div style="padding:10px"><button onclick="openProfileBox()" style="width:100%;padding:11px;border-radius:20px;border:1px solid #ff4d8d;background:#fff;color:#ff4d8d;font-weight:bold">👤 Meri DP + Naam Badlo</button></div><div id="userList" style="padding:0 12px;overflow:auto"></div><div id="callLogsBox" class="callLogBox"><b>📞 Call Logs</b><div id="callLogsList">Abhi koi call nahi hai</div></div><div style="flex:1;min-height:20px"></div><div class="bottom4"><button onclick="document.getElementById('bgInput').click()">BG<br>Choose Background</button><button onclick="removeBg()">R<br>Remove Background</button><button onclick="openProfileBox()">👤<br>Profile</button><button onclick="openAddBox()">⊕<br>Add User</button></div><button class="fab" onclick="openAddBox()">+</button><input type="file" id="bgInput" accept="image/*" hidden></div>
+<div id="chatScreen" style="display:none;flex-direction:column;flex:1"><div class="header"><button onclick="backToHome()" style="background:none;border:none;color:#fff;font-size:22px">←</button><div class="dp" id="chatDp" onclick="openChatUserDp()">A</div><div><h3 id="chatName">Anjali</h3><p id="chatStatus">Online • Last Seen Abhi</p></div><div style="margin-left:auto;display:flex;gap:6px"><button onclick="startCall('audio')" style="background:rgba(255,255,255,.25);border:none;color:#fff;width:36px;height:36px;border-radius:50%">📞</button><button onclick="startCall('video')" style="background:rgba(255,255,255,.25);border:none;color:#fff;width:36px;height:36px;border-radius:50%">📹</button></div></div><div id="chat"></div><div class="inputBar"><button onclick="openShareBox()" style="background:#ff4d8d">📤</button><input id="msgInput" placeholder="Text Message..."><button onclick="toggleVoice()" id="voiceBtn" style="background:#ff9800">🎤</button><button onclick="sendMsg()">➤</button></div><div class="bottom4"><button onclick="openProfileBox()">👤<br>1. Profile</button><button onclick="openShareBox()">📤<br>2. Share</button><button onclick="document.getElementById('bgInput').click()">🖼️<br>3. Background</button><button onclick="removeBg()">❌<br>4. Remove</button></div><input type="file" id="sharePhoto" accept="image/*" hidden></div>
+<div class="modal" id="profileModal"><span class="close" onclick="closeAll()">✖</span><b>Profile Badlo</b><br><br><div class="preview" id="profilePreview">S</div><br><input type="file" id="profileDpInput" accept="image/*" style="width:100%"><input id="renameInput" placeholder="Naya Naam" style="width:100%;padding:11px;border-radius:10px;border:1px solid #ddd;margin-top:8px"><button onclick="saveProfile()" style="background:#ff4d8d;color:#fff;text-align:center;font-weight:bold">💾 Save</button></div>
+<div class="modal" id="shareModal"><span class="close" onclick="closeAll()">✖</span><b>Share Button</b><button onclick="document.getElementById('sharePhoto').click()">📷 Photo</button><button onclick="shareContact()">👤 Contact</button><button onclick="shareLiveLocation()">📍 Live Location</button><button onclick="shareCurrentLocation()">📌 Current Location</button></div>
+<div class="modal" id="addModal"><span class="close" onclick="closeAll()">✖</span><b>Add - 2nd User</b><br><br><label>User Name</label><input id="addName" placeholder="Anjali / Sunil" style="width:100%;padding:11px;border-radius:10px;border:1px solid #ddd"><label style="display:block;margin-top:10px">Country + Phone Number</label><div style="display:flex;gap:6px;margin-top:6px"><select id="addCountry" style="padding:11px;border-radius:10px;border:1px solid #ddd;width:110px"><option>+91 India</option><option>+1 USA</option><option>+44 UK</option><option>+92 Pakistan</option></select><input id="addNumber" placeholder="Phone Number" style="flex:1;padding:11px;border-radius:10px;border:1px solid #ddd" maxlength="10" inputmode="numeric"></div><div id="addMsg" style="color:red;font-weight:bold;margin-top:8px;display:none"></div><button onclick="addUser()" style="background:#8a2be2;color:#fff;font-weight:bold;border:none;padding:13px 16px;border-radius:10px;width:100%;margin-top:12px;text-align:center">💾 Save</button><input type="file" id="addDpInput" accept="image/*" style="margin-top:8px"></div>
+<div class="popup" id="dpPopup"><div class="top" onclick="closeAll()">← Back</div><div style="text-align:center;font-size:22px;font-weight:bold" id="dpFullName">Sunil</div><p style="text-align:center" id="dpFullNumber"></p><img id="dpFullImg" src=""></div>
+<div class="incoming" id="incomingBox"><h3 id="incomingText">📞 Call aa raha hai...</h3><p>Calling...</p><button class="accept" onclick="acceptCall()">✅ Uthao</button><button class="decline" onclick="declineCall()">❌ Kaato</button></div>
+<div class="callBox" id="callBox"><div style="padding:12px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0"><span onclick="minimizeCall()" style="cursor:pointer">← Back</span><span id="callTitle">Video Call</span><button onclick="swapVideo()" id="swapBtn" style="background:#ff4d8d;color:#fff;border:none;padding:7px 12px;border-radius:20px;font-weight:bold">🔄 Swap</button></div><div class="videoWrap" id="videoWrap"><video id="remoteVideo" autoplay playsinline muted></video><video id="callVideo" autoplay playsinline muted></video><div class="videoLabel" id="remoteLabel">👤 Dusre Ka Face</div><div class="myLabel" id="myLabel">😊 Tera Face</div></div><div class="audioBox" id="audioBox"><div class="audioDp" id="audioDp">A</div><h2 id="audioName" style="color:#fff">Anjali</h2><p id="audioSub" style="color:#ddd">Audio Call chal rahi hai...</p></div><div id="shareStatus" style="text-align:center;padding:8px;background:#ff4d8d;display:none">🖥️ Screen Share ON hai</div><div id="callStatus" style="text-align:center;padding:8px;flex-shrink:0">Calling...</div><div id="debug">Waiting...</div><div class="callTools"><button onclick="toggleScreenShare()" id="screenBtn" style="background:#00b4d8;color:#fff">🖥️ Screen Share</button><button onclick="toggleMic()" id="micBtn" style="background:#fff">🎤 Mic ON</button><button onclick="endCall()" style="background:red;color:#fff">📞 End</button></div></div>
+<audio id="ringTone" loop></audio>
+<audio id="remoteAudio" autoplay playsinline></audio>
+</div>
+<div id="bgBar"><button onclick="document.getElementById('bgInput').click()">🖼️ Background Photo Choose</button><button onclick="removeBg()">❌ Background Photo Remove</button></div>
+<script>
+var firebaseConfig = { apiKey: "AIzaSyAtSKE0aFfKfQ0q8xZ65Lt5of0SsIm87hnZU", authDomain: "husband-wife-call.firebaseapp.com", databaseURL: "https://husband-wife-call-default-rtdb.firebaseio.com", projectId: "husband-wife-call", storageBucket: "husband-wife-call.firebasestorage.app", messagingSenderId: "1054423410295", appId: "1:1054423410295:web:9c8e2c9b8a1d2f3a4b5c6d7" };
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database();
+var ROOM = "SA_ROOM_1";
+let myId = 'ID_' + Math.floor(Math.random()*1000000) + '_' + Date.now();
+let myDp='',myName='Sunil',myNumber='',users=[],currentUser=null,stream=null,sharing=false,backCam=false,mediaRec=null,chunks=[];
+let pc=null, callType='audio', isCaller=false, pendingOffer=null, ringAudio=null, micOn=true, swapped=false;
+let seenSignal = {};
+let currentOtp = '';
+let pendingIce = [];
+function isValidNumber(num){ num=(num||'').replace(/\D/g,''); if(num.length==12 && num.startsWith('91')) num=num.slice(2); if(num.length!=10) return false; if(!/^[6-9][0-9]{9}$/.test(num)) return false; return true; }
+function updateBgBar(){ let home=document.getElementById('homeScreen').style.display=='flex'; let chat=document.getElementById('chatScreen').style.display=='flex'; let anyModal=document.querySelector('.modal.show'); let bar=document.getElementById('bgBar'); let callOpen=document.getElementById('callBox').classList.contains('show'); if((home||chat) && !anyModal && !callOpen) bar.classList.add('show'); else bar.classList.remove('show'); }
+function fmtTime(ts){ if(!ts) ts=Date.now(); let d=new Date(ts); let h=d.getHours(); let m=d.getMinutes(); let ampm=h>=12?'PM':'AM'; h=h%12; if(h==0) h=12; let mm=m<10?'0'+m:m; return h+':'+mm+' '+ampm; }
+function dbg(t){ document.getElementById('debug').innerText=t; console.log(t); }
+function updateLastSeen(){ let t=fmtTime(Date.now()); let el=document.getElementById('chatStatus'); if(el) el.innerText='Online • Last Seen '+t; let el2=document.getElementById('myLastSeen'); if(el2) el2.innerText='Online • Last Seen '+t; }
+setInterval(updateLastSeen, 30000);
+function playRing(){ try{ stopRing(); let ctx=new (window.AudioContext||window.webkitAudioContext)(); let g=ctx.createGain(); g.connect(ctx.destination); ringAudio=setInterval(()=>{ let osc=ctx.createOscillator(); osc.connect(g); osc.frequency.value=880; osc.start(); osc.stop(ctx.currentTime+0.4); },1000); }catch(e){} }
+function stopRing(){ if(ringAudio){clearInterval(ringAudio); ringAudio=null;} }
+function sendOtp(){ let num=document.getElementById('phone').value.replace(/\D/g,''); if(!isValidNumber(num)){ document.getElementById('loginMsg').style.display='block'; document.getElementById('loginMsg').innerText='❌ Not Available Number'; document.getElementById('otpBox').style.display='none'; return; } document.getElementById('loginMsg').style.display='none'; currentOtp=String(Math.floor(1000+Math.random()*9000)); alert('Demo OTP: '+currentOtp); document.getElementById('otpBox').style.display='flex'; }
+function verifyOtp(){ if(document.getElementById('otp').value==currentOtp && currentOtp!=''){ myNumber=document.getElementById('country').value+' '+document.getElementById('phone').value; document.getElementById('loginScreen').classList.remove('active'); document.getElementById('profileScreen').classList.add('active'); } else alert('Galat OTP'); }
+document.getElementById('dpInput').addEventListener('change',e=>{myDp=URL.createObjectURL(e.target.files[0]);document.getElementById('setupPreview').innerHTML='<img src="'+myDp+'">';});
+function goHome(){myName=document.getElementById('userName').value||'Sunil';document.getElementById('myNameHome').innerText=myName+' ❤️';document.getElementById('renameInput').value=myName;if(myDp){document.getElementById('myDpHome').innerHTML='<img src="'+myDp+'">';document.getElementById('profilePreview').innerHTML='<img src="'+myDp+'">';}document.getElementById('profileScreen').classList.remove('active');document.getElementById('homeScreen').style.display='flex';updateLastSeen();renderUsers();listenFirebase();updateBgBar();}
+function renderUsers(){let box=document.getElementById('userList');if(users.length==0){box.innerHTML='<p style="text-align:center;color:#666;margin-top:20px">Koi user nahi hai.<br>+ Add dabake dusre ka number add karo.</p>';return;}box.innerHTML=users.map((u,i)=>`<div class="userRow" onclick="openChat(${i})"><div class="dp dpBig" onclick="event.stopPropagation();openUserDp(${i})">${u.dp?'<img src="'+u.dp+'">':u.name[0]}</div><div class="info"><b>${u.name}</b><p>${u.number} • Last Seen ${fmtTime(Date.now())}</p></div><button style="background:#ff4d8d;color:#fff;border:none;padding:8px 12px;border-radius:20px;font-weight:bold">Chat →</button></div>`).join('');}
+function closeAll(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('show'));document.getElementById('dpPopup').classList.remove('show');updateBgBar();}
+function openProfileBox(){closeAll();document.getElementById('profileModal').classList.add('show');updateBgBar();}
+function openShareBox(){closeAll();document.getElementById('shareModal').classList.add('show');updateBgBar();}
+function openAddBox(){closeAll();document.getElementById('addModal').classList.add('show');updateBgBar();}
+document.getElementById('profileDpInput').addEventListener('change',e=>{myDp=URL.createObjectURL(e.target.files[0]);document.getElementById('profilePreview').innerHTML='<img src="'+myDp+'">';});
+function saveProfile(){myName=document.getElementById('renameInput').value||myName;document.getElementById('myNameHome').innerText=myName+' ❤️';if(myDp)document.getElementById('myDpHome').innerHTML='<img src="'+myDp+'">';alert('Save ho gaya');closeAll();}
+let tempAddDp='';document.getElementById('addDpInput').addEventListener('change',e=>{tempAddDp=URL.createObjectURL(e.target.files[0]);});
+function addUser(){let n=document.getElementById('addName').value;let country=document.getElementById('addCountry').value;let num=document.getElementById('addNumber').value.replace(/\D/g,'');let msg=document.getElementById('addMsg');if(!n||!isValidNumber(num)){msg.style.display='block';msg.innerText='❌ Not Available Number';return;}msg.style.display='none';let full=country+' '+num;users.push({name:n,number:full,dp:tempAddDp});tempAddDp='';document.getElementById('addName').value='';document.getElementById('addNumber').value='';renderUsers();closeAll();alert(n+' - '+full+' Save ho gaya');}
+function openMyDp(){document.getElementById('dpFullName').innerText=myName;document.getElementById('dpFullNumber').innerText=myNumber;document.getElementById('dpFullImg').src=myDp||'';document.getElementById('dpPopup').classList.add('show');}
+function openUserDp(i){let u=users[i];document.getElementById('dpFullName').innerText=u.name;document.getElementById('dpFullNumber').innerText=u.number;document.getElementById('dpFullImg').src=u.dp||'';document.getElementById('dpPopup').classList.add('show');}
+function openChatUserDp(){if(!currentUser)return;document.getElementById('dpFullName').innerText=currentUser.name;document.getElementById('dpFullNumber').innerText=currentUser.number;document.getElementById('dpFullImg').src=currentUser.dp||'';document.getElementById('dpPopup').classList.add('show');}
+function openChat(i){currentUser=users[i];document.getElementById('homeScreen').style.display='none';document.getElementById('chatScreen').style.display='flex';document.getElementById('chatName').innerText=currentUser.name;updateLastSeen();document.getElementById('chatDp').innerHTML=currentUser.dp?'<img src="'+currentUser.dp+'">':currentUser.name[0];updateBgBar();}
+function backToHome(){document.getElementById('chatScreen').style.display='none';document.getElementById('homeScreen').style.display='flex';updateBgBar();}
+function showMsg(m, cls){
+  let d=document.createElement('div'); d.className='msg '+cls;
+  let t = fmtTime(m.time || Date.now());
+  if(m.text.startsWith('PHOTO:')){ let url=m.text.replace('PHOTO:',''); d.innerHTML='<img src="'+url+'"><br><a class="dlBtn" href="'+url+'" download="photo.jpg">⬇️ Photo Save Karo</a><span class="time">'+t+' ✓✓</span>'; }
+  else if(m.text.startsWith('VOICE:')){ let u=m.text.replace('VOICE:',''); d.innerHTML='<b>🎤 Voice Message</b><audio controls preload="auto" playsinline src="'+u+'"></audio><br><a class="dlBtn" href="'+u+'" download="voice.webm">⬇️ Voice Save Karo</a><span class="time">'+t+' ✓✓</span>'; }
+  else { d.innerHTML=m.text+'<span class="time">'+t+' ✓✓</span>'; }
+  document.getElementById('chat').appendChild(d);
+  document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+}
+async function flushIce(){
+  if(!pc || !pc.remoteDescription) return;
+  while(pendingIce.length){
+    let c = pendingIce.shift();
+    try{ await pc.addIceCandidate(new RTCIceCandidate(c)); }catch(e){}
+  }
+}
+function listenFirebase(){
+  db.ref('rooms/'+ROOM+'/messages').on('child_added', snap=>{ let m=snap.val(); if(!m) return; if(m.senderId===myId) return; showMsg(m,'other'); updateLastSeen(); });
+  db.ref('rooms/'+ROOM+'/signal').on('child_added', async snap=>{
+    let key=snap.key; if(seenSignal[key]) return; seenSignal[key]=true;
+    let s=snap.val(); if(!s) return; if(s.fromId===myId) return;
+    if(s.time && s.time < Date.now() - 60000) return;
+    if(s.type==='offer'){
+      if(pc){ dbg('Offer ignore - pehle se call me hu'); return; }
+      pendingOffer=s; document.getElementById('incomingText').innerText='📞 '+s.from+' ka '+(s.callType==='video'?'Video':'Audio')+' Call aa raha hai'; document.getElementById('incomingBox').classList.add('show'); playRing();
+    }
+    if(s.type==='answer' && isCaller && pc){ try{ await pc.setRemoteDescription(new RTCSessionDescription(s.answer)); await flushIce(); dbg('Answer mil gaya - Connected'); }catch(e){ dbg('Answer error '+e.message); } document.getElementById('callStatus').innerText='Connected - Baat karo ❤️'; stopRing(); }
+    if(s.type==='ice'){ if(pc && pc.remoteDescription){ try{ await pc.addIceCandidate(new RTCIceCandidate(s.candidate)); }catch(e){} } else { pendingIce.push(s.candidate); } }
+    if(s.type==='end'){ stopRing(); document.getElementById('incomingBox').classList.remove('show'); endCall(true); }
+    if(s.type==='decline'){ stopRing(); document.getElementById('incomingBox').classList.remove('show'); }
+  });
+}
+function sendMsg(){ let inp=document.getElementById('msgInput'); if(!inp.value.trim())return; let text=inp.value; let now=Date.now(); showMsg({text:text, sender:myName, senderId:myId, time:now},'me'); db.ref('rooms/'+ROOM+'/messages').push({text:text, sender:myName, senderId:myId, time:now}); inp.value=''; updateLastSeen(); }
+function shareContact(){let n=prompt('Contact ka naam?'); if(n){ let now=Date.now(); db.ref('rooms/'+ROOM+'/messages').push({text:'👤 Contact: '+n, sender:myName, senderId:myId, time:now}); showMsg({text:'👤 Contact: '+n, sender:myName, senderId:myId, time:now},'me'); closeAll();}}
+function shareLiveLocation(){navigator.geolocation.getCurrentPosition(p=>{let link='https://maps.google.com/?q='+p.coords.latitude+','+p.coords.longitude; let txt='📍 LIVE Location<br>'+link; let now=Date.now(); db.ref('rooms/'+ROOM+'/messages').push({text:txt, sender:myName, senderId:myId, time:now}); showMsg({text:txt, sender:myName, senderId:myId, time:now},'me'); closeAll();});}
+function shareCurrentLocation(){shareLiveLocation();}
+function compressImage(file, cb){ let reader=new FileReader(); reader.onload=function(e){ let img=new Image(); img.onload=function(){ let canvas=document.createElement('canvas'); let max=800; let w=img.width,h=img.height; if(w>h){ if(w>max){h=h*max/w;w=max;} }else{ if(h>max){w=w*max/h;h=max;} } canvas.width=w; canvas.height=h; canvas.getContext('2d').drawImage(img,0,0,w,h); cb(canvas.toDataURL('image/jpeg',0.7)); }; img.src=e.target.result; }; reader.readAsDataURL(file); }
+document.getElementById('sharePhoto').addEventListener('change',e=>{ let file=e.target.files[0]; if(!file) return; compressImage(file,function(url){ let now=Date.now(); db.ref('rooms/'+ROOM+'/messages').push({text:'PHOTO:'+url, sender:myName, senderId:myId, time:now}); showMsg({text:'PHOTO:'+url, sender:myName, senderId:myId, time:now},'me'); closeAll(); }); });
+document.getElementById('bgInput').addEventListener('change',e=>{let url=URL.createObjectURL(e.target.files[0]); let c=document.getElementById('chat'); c.style.backgroundImage='url('+url+')'; c.style.backgroundSize='cover';});
+function removeBg(){let c=document.getElementById('chat'); c.style.backgroundImage='none'; c.style.background='linear-gradient(180deg,#0077b6,#00b4d8,#90e0ef)';}
+async function toggleVoice(){let btn=document.getElementById('voiceBtn'); if(!mediaRec){ try{ let s=await navigator.mediaDevices.getUserMedia({audio:true}); let mime='audio/webm'; if(MediaRecorder.isTypeSupported('audio/mp4')) mime='audio/mp4'; mediaRec=new MediaRecorder(s,{mimeType:mime}); chunks=[]; mediaRec.ondataavailable=e=>{if(e.data.size>0) chunks.push(e.data);}; mediaRec.onstop=()=>{ let blob=new Blob(chunks,{type:mime}); let reader=new FileReader(); reader.onload=function(){ let url=reader.result; let now=Date.now(); db.ref('rooms/'+ROOM+'/messages').push({text:'VOICE:'+url, sender:myName, senderId:myId, time:now}); showMsg({text:'VOICE:'+url, sender:myName, senderId:myId, time:now},'me'); }; reader.readAsDataURL(blob); s.getTracks().forEach(t=>t.stop()); }; mediaRec.start(); btn.innerText='⏹️'; btn.style.background='red'; }catch(e){ alert('Mic Allow karo'); } }else{ mediaRec.stop(); mediaRec=null; btn.innerText='🎤'; btn.style.background='#ff9800'; } }
+function createPC(callType2){
+  pc=new RTCPeerConnection({iceServers:[
+    {urls:'stun:stun.l.google.com:19302'},
+    {urls:'turn:openrelay.metered.ca:80', username:'openrelayproject', credential:'openrelayproject'},
+    {urls:'turn:openrelay.metered.ca:443', username:'openrelayproject', credential:'openrelayproject'},
+    {urls:'turn:openrelay.metered.ca:443?transport=tcp', username:'openrelayproject', credential:'openrelayproject'}
+  ]});
+  pc.onicecandidate=e=>{ if(e.candidate) db.ref('rooms/'+ROOM+'/signal').push({type:'ice', candidate:e.candidate, from:myName, fromId:myId, time:Date.now()}); };
+  pc.onconnectionstatechange=()=>{ dbg('Connection: '+pc.connectionState); if(pc.connectionState==='connected'){ document.getElementById('callStatus').innerText='Connected - Baat karo ❤️'; } if(pc.connectionState==='failed'){ dbg('FAILED - Network ne roka, TURN fail'); } };
+  pc.ontrack=e=>{
+    dbg('Remote track aaya: '+e.track.kind);
+    if(!e.streams[0]) return;
+    let st=e.streams[0];
+    if(callType2==='video'){
+      let rv=document.getElementById('remoteVideo');
+      rv.srcObject=st;
+      rv.muted=false;
+      rv.play().catch(()=>{ rv.muted=true; rv.play().catch(()=>{}); });
+      let ra=document.getElementById('remoteAudio'); ra.srcObject=st; ra.play().catch(()=>{});
+    } else {
+      let ra=document.getElementById('remoteAudio'); ra.srcObject=st; ra.play().catch(()=>{});
+    }
+  };
+  return pc;
+}
+function updateVideoLabels(){ let other = currentUser ? currentUser.name : (pendingOffer ? pendingOffer.from : 'Dusre'); let me = myName || 'Tu'; if(!swapped){ document.getElementById('remoteLabel').innerText='👤 '+other+' Ka Face - Bada Box'; document.getElementById('myLabel').innerText='😊 Tera Face - '+me; } else { document.getElementById('remoteLabel').innerText='😊 Tera Face - '+me+' - Bada Box'; document.getElementById('myLabel').innerText='👤 '+other+' Ka Face'; } }
+function updateCallUI(type){ let isAudio = type==='audio'; document.getElementById('videoWrap').style.display=isAudio?'none':'block'; document.getElementById('audioBox').classList.toggle('show',isAudio); document.getElementById('swapBtn').style.display=isAudio?'none':'block'; document.getElementById('screenBtn').style.display=isAudio?'none':'block'; let other = currentUser ? currentUser.name : (pendingOffer ? pendingOffer.from : 'Anjali'); let otherDp = currentUser ? currentUser.dp : ''; document.getElementById('audioName').innerText=other; document.getElementById('audioDp').innerHTML=otherDp?'<img src="'+otherDp+'">':other.charAt(0).toUpperCase(); }
+function swapVideo(){ swapped=!swapped; document.getElementById('videoWrap').classList.toggle('swapped',swapped); updateVideoLabels(); }
+async function startCall(type){
+  if(pc){ endCall(true); await new Promise(r=>setTimeout(r,500)); }
+  // Purana signal saaf karo taaki purani call atak na jaye
+  db.ref('rooms/'+ROOM+'/signal').remove();
+  await new Promise(r=>setTimeout(r,500));
+  callType=type; isCaller=true; swapped=false; pendingIce=[]; document.getElementById('videoWrap').classList.remove('swapped'); document.getElementById('callBox').classList.add('show'); document.getElementById('callTitle').innerText=(type==='video'?'Video Call - ':'Audio Call - ')+(currentUser?currentUser.name:''); document.getElementById('callStatus').innerText='Calling... Ring baj rahi hai...'; dbg('Call start - Camera maang raha hu...'); playRing(); updateBgBar(); updateVideoLabels(); updateCallUI(type);
+  try{ stream=await navigator.mediaDevices.getUserMedia({video:type==='video',audio:true}); if(type==='video') document.getElementById('callVideo').srcObject=stream; dbg('Camera mil gaya, Offer bhej raha hu...'); createPC(type); stream.getTracks().forEach(t=>pc.addTrack(t,stream)); let offer=await pc.createOffer(); await pc.setLocalDescription(offer); db.ref('rooms/'+ROOM+'/signal').push({type:'offer', offer:offer, callType:type, from:myName, fromId:myId, time:Date.now()}); }catch(e){ dbg('Camera Error: '+e.message); alert('Camera / Mic Allow karo.'); stopRing(); }
+}
+async function acceptCall(){ stopRing(); document.getElementById('incomingBox').classList.remove('show'); if(!pendingOffer) return; callType=pendingOffer.callType||'audio'; isCaller=false; swapped=false; pendingIce=[]; document.getElementById('videoWrap').classList.remove('swapped'); document.getElementById('callBox').classList.add('show'); document.getElementById('callTitle').innerText=(callType==='video'?'Video Call - ':'Audio Call - ')+pendingOffer.from; document.getElementById('callStatus').innerText='Connected - Baat karo ❤️'; updateBgBar(); updateVideoLabels(); updateCallUI(callType); try{ stream=await navigator.mediaDevices.getUserMedia({video:callType==='video',audio:true}); if(callType==='video') document.getElementById('callVideo').srcObject=stream; createPC(callType); stream.getTracks().forEach(t=>pc.addTrack(t,stream)); await pc.setRemoteDescription(new RTCSessionDescription(pendingOffer.offer)); await flushIce(); let ans=await pc.createAnswer(); await pc.setLocalDescription(ans); db.ref('rooms/'+ROOM+'/signal').push({type:'answer', answer:ans, from:myName, fromId:myId, time:Date.now()}); dbg('Answer bhej diya'); }catch(e){ dbg('Accept Error: '+e.message); alert('Mic / Camera Allow karo'); } }
+function declineCall(){ stopRing(); document.getElementById('incomingBox').classList.remove('show'); db.ref('rooms/'+ROOM+'/signal').push({type:'decline', from:myName, fromId:myId, time:Date.now()}); }
+function toggleMic(){ micOn=!micOn; if(stream) stream.getAudioTracks().forEach(t=>t.enabled=micOn); document.getElementById('micBtn').innerText=micOn?'🎤 Mic ON':'🔇 Mic OFF'; dbg(micOn?'Mic ON':'Mic OFF'); }
+async function toggleScreenShare(){ if(callType==='audio'){ alert('Audio Call me Screen Share nahi hota - Video Call karo'); return; } if(sharing){ toggleScreenShareOff(); return; } try{ let s=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false}); let track=s.getVideoTracks()[0]; let sender=pc?pc.getSenders().find(s2=>s2.track && s2.track.kind==='video'):null; if(sender){ await sender.replaceTrack(track); dbg('Screen Share ON - Dusre ko screen dikh rahi hai'); } document.getElementById('callVideo').srcObject=s; sharing=true; document.getElementById('shareStatus').style.display='block'; document.getElementById('screenBtn').innerText='🛑 Stop Share'; track.onended=()=>{ toggleScreenShareOff(); }; }catch(e){ dbg('Screen Share Error: '+e.message); alert('Screen Share Allow karo'); } }
+function toggleScreenShareOff(){ sharing=false; document.getElementById('shareStatus').style.display='none'; document.getElementById('screenBtn').innerText='🖥️ Screen Share'; if(stream){ let camTrack=stream.getVideoTracks()[0]; let sender=pc?pc.getSenders().find(s2=>s2.track && s2.track.kind==='video'):null; if(sender && camTrack) sender.replaceTrack(camTrack); document.getElementById('callVideo').srcObject=stream; } }
+function minimizeCall(){ document.getElementById('callBox').classList.remove('show'); updateBgBar(); }
+function endCall(silent){ if(!silent) db.ref('rooms/'+ROOM+'/signal').push({type:'end', from:myName, fromId:myId, time:Date.now()}); stopRing(); if(stream) stream.getTracks().forEach(t=>t.stop()); if(pc) pc.close(); pc=null; pendingIce=[]; document.getElementById('callBox').classList.remove('show'); sharing=false; document.getElementById('shareStatus').style.display='none'; document.getElementById('remoteVideo').srcObject=null; document.getElementById('callVideo').srcObject=null; updateBgBar(); swapped=false; document.getElementById('videoWrap').classList.remove('swapped'); }
+</script>
+</body>
+</html>
